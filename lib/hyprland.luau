@@ -7,10 +7,16 @@
 --   listSessions(opts, callback)  callback(sessions, err)
 --   resetMatchCache()
 --
--- A session is a client window whose class matches opts.classPattern and whose
--- title does not match opts.excludeTitle (both POSIX extended regexes, matched
--- case-insensitively). Hyprland reuses window addresses, so a session's identity
--- is address + pid, and each client process yields at most one session.
+-- A session is a client window whose title does not match opts.excludeTitle
+-- and that is either:
+--   * a window whose class matches opts.classPattern (both POSIX extended
+--     regexes, matched case-insensitively), or
+--   * a window titled "RuneLite" or "RuneLite - <name>" that belongs to a
+--     RuneLite client process. Java names the window class after the main
+--     class, so a client started from an IDE or Gradle in developer mode gets
+--     a class such as "com-example-ExamplePluginTest".
+-- Hyprland reuses window addresses, so a session's identity is address + pid,
+-- and each client process yields at most one session.
 
 local M = {}
 
@@ -19,21 +25,37 @@ local MATCH_TIMEOUT_MS = 3000
 local MATCH_CACHE_LIMIT = 256
 
 -- Luau patterns are not regexes, so matching goes through grep -E. Results are
--- cached per (class, title) pair, which means grep only runs when a new window
+-- cached per (class, title, pid), which means grep only runs when a new window
 -- or a new title shows up, not on every poll.
 --
--- Arguments: <class regex> <title regex> then class/title pairs. Prints one line
--- per pair: "1" for a session, "0" otherwise.
+-- A process is a RuneLite client when its command line names a net.runelite
+-- class or package path (main class or classpath), or, when an IDE hides the
+-- classpath in an argument file, when it has a RuneLite jar open (under
+-- ~/.runelite, a net.runelite package path, or with RuneLite in its name). The title
+-- check keeps out other processes that may have those jars open, such as an
+-- IDE, and the process check keeps out browser tabs titled "RuneLite - ...".
+--
+-- Arguments: <class regex> <title regex> then class/title/pid triples. Prints
+-- one line per triple: "1" for a session, "0" otherwise.
 local MATCH_SCRIPT = [[
 cre=$1; tre=$2; shift 2
-while [ "$#" -ge 2 ]; do
-  if printf '%s\n' "$1" | grep -qiE -- "$cre" &&
-     ! { [ -n "$tre" ] && printf '%s\n' "$2" | grep -qiE -- "$tre"; }; then
+is_client() {
+  case $1 in ''|*[!0-9]*) return 1 ;; esac
+  [ -r "/proc/$1/cmdline" ] || return 1
+  tr '\0' '\n' < "/proc/$1/cmdline" | grep -qE 'net[./]runelite' && return 0
+  ls -l "/proc/$1/fd" 2>/dev/null | grep -qiE -- '-> (.*/\.runelite/.*|.*/net[./]runelite/.*|.*/[^/]*runelite[^/]*)\.jar$'
+}
+while [ "$#" -ge 3 ]; do
+  class=$1; title=$2; pid=$3; shift 3
+  if [ -n "$tre" ] && printf '%s\n' "$title" | grep -qiE -- "$tre"; then
+    echo 0
+  elif printf '%s\n' "$class" | grep -qiE -- "$cre"; then
+    echo 1
+  elif printf '%s\n' "$title" | grep -qE '^RuneLite( - .+)?$' && is_client "$pid"; then
     echo 1
   else
     echo 0
   fi
-  shift 2
 done
 ]]
 
@@ -47,8 +69,8 @@ function M.resetMatchCache()
     matchCacheKey = nil
 end
 
-local function pairKey(class, title)
-    return `{class}\0{title}`
+local function windowKey(class, title, pid)
+    return `{class}\0{title}\0{pid}`
 end
 
 local function runJson(argv, callback)
@@ -69,8 +91,8 @@ local function runJson(argv, callback)
     end
 end
 
--- Fills the cache for every pair in `windowPairs` that it does not know yet.
-local function resolveMatches(opts, windowPairs, callback)
+-- Fills the cache for every window in `windows` that it does not know yet.
+local function resolveMatches(opts, windows, callback)
     local configKey = `{opts.classPattern}\0{opts.excludeTitle}`
     if configKey ~= matchCacheKey or matchCacheSize > MATCH_CACHE_LIMIT then
         M.resetMatchCache()
@@ -79,8 +101,8 @@ local function resolveMatches(opts, windowPairs, callback)
 
     local unknown = {}
     local seen = {}
-    for _, p in windowPairs do
-        local key = pairKey(p.class, p.title)
+    for _, p in windows do
+        local key = windowKey(p.class, p.title, p.pid)
         if matchCache[key] == nil and not seen[key] then
             seen[key] = true
             table.insert(unknown, p)
@@ -95,6 +117,7 @@ local function resolveMatches(opts, windowPairs, callback)
     for _, p in unknown do
         table.insert(argv, p.class)
         table.insert(argv, p.title)
+        table.insert(argv, p.pid)
     end
 
     local ok = noctalia.runAsync(argv, function(result)
@@ -107,7 +130,7 @@ local function resolveMatches(opts, windowPairs, callback)
             return
         end
         for i, p in unknown do
-            matchCache[pairKey(p.class, p.title)] = lines[i] == "1"
+            matchCache[windowKey(p.class, p.title, p.pid)] = lines[i] == "1"
             matchCacheSize += 1
         end
         -- grep reports an invalid regex on stderr but still exits per pair.
@@ -144,7 +167,7 @@ local function buildSessions(clients, monitors)
 
     local sessions = {}
     for _, c in clients do
-        if matchCache[pairKey(c.class or "", c.title or "")] then
+        if matchCache[windowKey(c.class or "", c.title or "", tostring(c.pid or ""))] then
             local monitor = monitorById[c.monitor]
             local scale = if monitor and type(monitor.scale) == "number" then monitor.scale else 1
             local size = if type(c.size) == "table" then c.size else { 0, 0 }
@@ -212,13 +235,17 @@ function M.listSessions(opts, callback)
         remaining -= 1
         if remaining > 0 or failed then return end
 
-        local windowPairs = {}
+        local windows = {}
         for _, c in clients do
             if type(c) == "table" and c.mapped ~= false then
-                table.insert(windowPairs, { class = c.class or "", title = c.title or "" })
+                table.insert(windows, {
+                    class = c.class or "",
+                    title = c.title or "",
+                    pid = tostring(c.pid or ""),
+                })
             end
         end
-        resolveMatches(opts, windowPairs, function(warning)
+        resolveMatches(opts, windows, function(warning)
             callback(buildSessions(clients, monitors), warning)
         end)
     end

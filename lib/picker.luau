@@ -44,8 +44,19 @@ function M.install(dataDir, callback)
     scripts.install(dataDir, PICKER_NAME, callback)
 end
 
+-- Anchored extended regex that matches exactly `text`.
+local function exactRegex(text)
+    return "^" .. text:gsub("[%^%$%.%[%]%(%)%*%+%?%{%}%|\\]", "\\%0") .. "$"
+end
+
 -- Write a one-shot request for one session. Returns the request key.
+-- The picker selects by address first. Its title and first-match fallbacks
+-- use the session's own class, since a client in developer mode does not
+-- match the configured class pattern.
 function M.writeRequest(session, classPattern, excludeTitle)
+    if session.class ~= nil and session.class ~= "" then
+        classPattern = exactRegex(session.class)
+    end
     local key = `{noctalia.nowMs()}-{math.random(1, 1e9)}`
     local contents = table.concat({
         key,

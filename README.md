@@ -7,8 +7,8 @@ without a dialog, restarts the capture when the window is resized (which
 otherwise freezes the video), names clips after the logged-in character, and
 can record the game's audio only.
 
-It does not depend on how RuneLite is started (Bolt, the official launcher or
-anything else).
+It does not depend on how RuneLite is started (Bolt, the official launcher, a
+plugin project in developer mode from an IDE or Gradle, or anything else).
 
 ## Plugin
 
@@ -159,7 +159,7 @@ Disabling or reloading the plugin, or exiting Noctalia, stops an active capture.
 | `glyph_starting` | `glyph` | `video` | Widget glyph while a capture starts or stops. |
 | `glyph_recording` | `glyph` | `player-record-filled` | Widget glyph while recording. |
 | `glyph_replaying` | `glyph` | `repeat` | Widget glyph while the replay buffer runs. |
-| `window_class` | `string` | `^net-runelite-client-RuneLite$` | Advanced: regex (extended, case-insensitive) for RuneLite's window class. |
+| `window_class` | `string` | `^net-runelite-client-RuneLite$` | Advanced: regex (extended, case-insensitive) for RuneLite's window class. Windows titled `RuneLite` or `RuneLite - <name>` that belong to a RuneLite client process are also found, so developer-mode clients (whose class is named after the plugin's test class) need no change here. |
 | `exclude_title` | `string` | `^(RuneLite Launcher\|win[0-9]+)$` | Advanced: regex for window titles to ignore (splash screen, Java popups). |
 
 Changing a setting while the replay buffer runs restarts it with the new

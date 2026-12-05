@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- RuneLite clients started in developer mode (for example a plugin project's
+  test class run from an IDE or Gradle) are now detected. Java names their
+  window class after the main class, so sessions are also recognised by a
+  `RuneLite` window title combined with a RuneLite client process.
+
 ## [0.1.0] - 2026-11-08
 
 First release.
@@ -36,4 +45,5 @@ First release.
 - gpu-screen-recorder runs under its own process name (`runelite-gsr`) and is
   only signalled by pid, so it coexists with `noctalia/screen_recorder`.
 
+[Unreleased]: https://github.com/enemyrpg/runelite-recorder/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/enemyrpg/runelite-recorder/releases/tag/v0.1.0

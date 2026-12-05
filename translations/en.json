@@ -2,7 +2,7 @@
   "settings": {
     "window_class": {
       "label": "Window class",
-      "description": "Extended regular expression (case-insensitive) matched against the Hyprland window class of RuneLite client windows."
+      "description": "Extended regular expression (case-insensitive) matched against the Hyprland window class of RuneLite client windows. Windows titled RuneLite that belong to a RuneLite client process, such as a client in developer mode, are found as well."
     },
     "exclude_title": {
       "label": "Excluded window titles",
