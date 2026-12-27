@@ -97,6 +97,21 @@ local function tr(key, subst)
     return noctalia.tr(key, subst)
 end
 
+-- Notification types, each with its own notify_<kind> setting: "saved",
+-- "replay_state", "restart", "hints", "picker" and "errors". Replies to the
+-- setup-picker command are not a type; they are always shown.
+local function notifyEnabled(kind)
+    return cfg(`notify_{kind}`) ~= false
+end
+
+local function showNotice(kind, title, body)
+    if notifyEnabled(kind) then noctalia.notify(title, body) end
+end
+
+local function showError(title, body)
+    if notifyEnabled("errors") then noctalia.notifyError(title, body) end
+end
+
 local function describe(s)
     local who = if s.character then `'{s.character}'` else "not logged in"
     return `{who} [{s.id}] {s.frameWidth}x{s.frameHeight} on {s.monitor or "?"} ws {s.workspace or "?"}`
@@ -430,17 +445,17 @@ local function onProcessExit()
                     if result.exitCode == 0 then
                         log(`recording saved: {path}`)
                         if notify then
-                            noctalia.notify(tr("notify.recording-saved"), basename(path))
+                            showNotice("saved", tr("notify.recording-saved"), basename(path))
                         end
                         if cfg("copy_to_clipboard") then copyToClipboard(path) end
                     else
                         gsr.logTail(log, "recording stopped but no output file was found")
-                        noctalia.notifyError(tr("notify.recording-failed"), tr("notify.stopped-early"))
+                        showError(tr("notify.recording-failed"), tr("notify.stopped-early"))
                     end
                 end, 5000)
             end)
         elseif p.mode == "replay" and p.notifyOnStop then
-            noctalia.notify(tr("notify.replay-stopped"))
+            showNotice("replay_state", tr("notify.replay-stopped"))
         end
     elseif findSession(p.sessionId) == nil then
         log(`gsr {p.pid} ended after its window closed`)
@@ -456,7 +471,7 @@ local function onProcessExit()
         end
         local what = if p.mode == "replay" then "replay buffer" else "recording"
         gsr.logTail(log, `{what} ended unexpectedly`)
-        noctalia.notifyError(
+        showError(
             tr(if p.mode == "replay" then "notify.replay-failed" else "notify.recording-failed"),
             tr("notify.stopped-early")
         )
@@ -509,7 +524,7 @@ function startProcess(mode, session, restart)
     end
     if not available or not ready then
         log(`start refused: available={available} ready={ready}`)
-        noctalia.notifyError(tr(if mode == "replay" then "notify.replay-failed" else "notify.recording-failed"), tr("notify.unavailable"))
+        showError(tr(if mode == "replay" then "notify.replay-failed" else "notify.recording-failed"), tr("notify.unavailable"))
         return false
     end
 
@@ -530,7 +545,7 @@ function startProcess(mode, session, restart)
     writeCharacter(session.character)
     if args == nil then
         log(`start aborted: {err}`)
-        noctalia.notifyError(tr(if mode == "replay" then "notify.replay-failed" else "notify.recording-failed"), err)
+        showError(tr(if mode == "replay" then "notify.replay-failed" else "notify.recording-failed"), err)
         return false
     end
 
@@ -543,7 +558,7 @@ function startProcess(mode, session, restart)
     local token = gsr.launch(dataDir, args)
     if token == nil then
         log("start aborted: could not launch gsr")
-        noctalia.notifyError(tr(if mode == "replay" then "notify.replay-failed" else "notify.recording-failed"), tr("notify.launch-failed"))
+        showError(tr(if mode == "replay" then "notify.replay-failed" else "notify.recording-failed"), tr("notify.launch-failed"))
         return false
     end
 
@@ -577,12 +592,12 @@ local function markStarted()
     local s = findSession(proc.sessionId)
     log(`{proc.mode} active (pid {proc.pid}){if s then " for " .. describe(s) else ""}`)
     if proc.restart ~= nil and proc.restart.reason == "settings" then
-        noctalia.notify(tr("notify.restarted-settings"))
+        showNotice("restart", tr("notify.restarted-settings"))
     elseif proc.restart ~= nil then
         -- One notification per restart, and only once the new capture runs.
-        noctalia.notify(tr("notify.restarted-after-resize"), `{proc.restart.from} → {proc.restart.to}`)
+        showNotice("restart", tr("notify.restarted-after-resize"), `{proc.restart.from} → {proc.restart.to}`)
     elseif proc.mode == "replay" then
-        noctalia.notify(tr("notify.replay-active"), if proc.character then proc.character else nil)
+        showNotice("replay_state", tr("notify.replay-active"), if proc.character then proc.character else nil)
     end
 end
 
@@ -683,7 +698,7 @@ local function startCapture(mode, sessionArg)
     local session = resolveSession(sessionArg)
     if session == nil then
         log(`no RuneLite session to record{if sessionArg and sessionArg ~= "" then ` (wanted '{sessionArg}')` else ""}`)
-        noctalia.notify(tr("notify.no-session"))
+        showNotice("hints", tr("notify.no-session"))
         return
     end
     if sessionArg ~= nil and sessionArg ~= "" then
@@ -719,7 +734,7 @@ local function selectSession(arg)
     end
     if session == nil then
         log(`select: no session matches '{arg or ""}'`)
-        noctalia.notify(tr("notify.no-session"))
+        showNotice("hints", tr("notify.no-session"))
         return
     end
     rememberCharacter(session)
@@ -729,7 +744,7 @@ end
 
 local function saveReplay()
     if proc == nil or proc.mode ~= "replay" or state ~= "active" then
-        noctalia.notify(tr("notify.not-replaying"))
+        showNotice("hints", tr("notify.not-replaying"))
         return
     end
     if saving then
@@ -740,7 +755,7 @@ local function saveReplay()
     if not gsr.hasCli() then
         log("saving replay (SIGUSR1)")
         gsr.signal(proc.pid, "USR1")
-        noctalia.notify(tr("notify.replay-saved"))
+        showNotice("saved", tr("notify.replay-saved"))
         return
     end
 
@@ -755,17 +770,17 @@ local function saveReplay()
         end
         if not ok then
             log(`save-replay failed: {noctalia.string.trim(stderr)} {noctalia.string.trim(stdout)}`)
-            noctalia.notifyError(tr("notify.save-failed"), noctalia.string.trim(stderr))
+            showError(tr("notify.save-failed"), noctalia.string.trim(stderr))
             return
         end
         if path == nil then
             log(`replay saved: {noctalia.string.trim(stdout)}`)
-            noctalia.notify(tr("notify.replay-saved"))
+            showNotice("saved", tr("notify.replay-saved"))
             return
         end
         awaitSaved(path, function(final)
             log(`replay saved: {final}`)
-            noctalia.notify(tr("notify.replay-saved"), basename(final))
+            showNotice("saved", tr("notify.replay-saved"), basename(final))
             if cfg("copy_to_clipboard") then copyToClipboard(final) end
         end)
     end)
@@ -851,7 +866,7 @@ local function watchSize()
         -- Do not let start_mode = auto bring it straight back.
         autoSuppressed = true
         stopProcess(`window resized {from} -> {size}`, false)
-        noctalia.notify(tr("notify.stopped-after-resize"), `{from} → {size}`)
+        showNotice("errors", tr("notify.stopped-after-resize"), `{from} → {size}`)
         return
     end
     log(`window resized {from} -> {size}; restarting {proc.mode}`)
@@ -916,7 +931,7 @@ local function superviseResume()
         if proc ~= nil then
             stopProcess("no RuneLite session left", true)
         elseif mode == "replay" then
-            noctalia.notify(tr("notify.replay-stopped"))
+            showNotice("replay_state", tr("notify.replay-stopped"))
         end
     end
 end
@@ -989,7 +1004,7 @@ local function checkPicker(notifyIfMissing)
     -- Once per Noctalia session, not on every script reload.
     if notifyIfMissing and not noctalia.state.get("picker-warned") then
         noctalia.state.set("picker-warned", true)
-        noctalia.notify(tr("notify.picker-missing"), tr("notify.picker-missing-body"))
+        showNotice("picker", tr("notify.picker-missing"), tr("notify.picker-missing-body"))
     end
 end
 

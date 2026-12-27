@@ -309,6 +309,50 @@ min = 1
 max = 30
 visible_when = { key = "on_resize", values = ["restart"] }
 
+# ── Notifications ────────────────────────────────────────────────────────────
+
+[[setting]]
+key = "notify_saved"
+type = "bool"
+label_key = "settings.notify_saved.label"
+description_key = "settings.notify_saved.description"
+default = true
+
+[[setting]]
+key = "notify_replay_state"
+type = "bool"
+label_key = "settings.notify_replay_state.label"
+description_key = "settings.notify_replay_state.description"
+default = true
+
+[[setting]]
+key = "notify_restart"
+type = "bool"
+label_key = "settings.notify_restart.label"
+description_key = "settings.notify_restart.description"
+default = true
+
+[[setting]]
+key = "notify_hints"
+type = "bool"
+label_key = "settings.notify_hints.label"
+description_key = "settings.notify_hints.description"
+default = true
+
+[[setting]]
+key = "notify_picker"
+type = "bool"
+label_key = "settings.notify_picker.label"
+description_key = "settings.notify_picker.description"
+default = true
+
+[[setting]]
+key = "notify_errors"
+type = "bool"
+label_key = "settings.notify_errors.label"
+description_key = "settings.notify_errors.description"
+default = true
+
 # ── Bar widget ───────────────────────────────────────────────────────────────
 
 [[setting]]

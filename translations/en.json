@@ -177,6 +177,30 @@
       "label": "RuneLite Audio Application",
       "description": "Application name for gpu-screen-recorder app audio. Empty = detect automatically (first name matching runelite, java or openjdk in gpu-screen-recorder --list-application-audio)."
     },
+    "notify_saved": {
+      "label": "Notify: Clip Saved",
+      "description": "A replay or recording was saved."
+    },
+    "notify_replay_state": {
+      "label": "Notify: Replay Buffer Started or Stopped",
+      "description": "The replay buffer started or stopped."
+    },
+    "notify_restart": {
+      "label": "Notify: Capture Restarted",
+      "description": "The capture was restarted after a window resize or a settings change."
+    },
+    "notify_hints": {
+      "label": "Notify: Action Not Possible",
+      "description": "You tried to save or start something, but no replay buffer or RuneLite session is running."
+    },
+    "notify_picker": {
+      "label": "Notify: Portal Picker Not Set Up",
+      "description": "Reminder at startup while the portal picker is not configured."
+    },
+    "notify_errors": {
+      "label": "Notify: Problems",
+      "description": "A capture failed or was stopped by a window resize, or a replay could not be saved. When off, problems only appear in the Noctalia log."
+    },
     "hide_when_not_running": {
       "label": "Hide Widget Without RuneLite",
       "description": "Hide the bar widget while no RuneLite session runs."

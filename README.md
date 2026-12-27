@@ -149,6 +149,12 @@ Disabling or reloading the plugin, or exiting Noctalia, stops an active capture.
 | `audio_bitrate` | `int` | `0` | Audio bitrate in kbps; `0` = automatic. |
 | `on_resize` | `select` | `restart` | On a window resize: `restart` the capture, or `stop` it and notify. |
 | `resize_settle` | `int` | `3` | Seconds the size must stay the same before restarting (1–30). |
+| `notify_saved` | `bool` | `true` | Notify when a replay or recording is saved. |
+| `notify_replay_state` | `bool` | `true` | Notify when the replay buffer starts or stops. |
+| `notify_restart` | `bool` | `true` | Notify when the capture restarts after a window resize or a settings change. |
+| `notify_hints` | `bool` | `true` | Notify when a save or start does nothing because no replay buffer or RuneLite session runs. |
+| `notify_picker` | `bool` | `true` | Remind at startup, once per Noctalia session, while the portal picker is not set up. |
+| `notify_errors` | `bool` | `true` | Notify when a capture fails or is stopped by a window resize (`on_resize = stop`), or a replay cannot be saved. When off, problems are only logged. |
 | `hide_when_not_running` | `bool` | `true` | Hide the widget while no RuneLite session runs. |
 | `left_click` | `select` | `select_session` | Widget left click: `select_session`, `save_replay`, `toggle_replay`, `toggle_recording` or `none`. |
 | `right_click` | `select` | `save_replay` | Widget right click (same choices). |
