@@ -4,7 +4,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-27
 
 ### Added
 
@@ -53,5 +53,6 @@ First release.
 - gpu-screen-recorder runs under its own process name (`runelite-gsr`) and is
   only signalled by pid, so it coexists with `noctalia/screen_recorder`.
 
+[0.2.0]: https://github.com/enemyrpg/runelite-recorder/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/enemyrpg/runelite-recorder/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/enemyrpg/runelite-recorder/releases/tag/v0.1.0
